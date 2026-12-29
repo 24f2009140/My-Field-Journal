@@ -290,6 +290,44 @@ document.addEventListener('keydown', (event) => {
   }
 });
 
+// Horizontal trackpad / mouse wheel scrolling to turn pages (1 turn per swipe)
+let wheelAccum = 0;
+let wheelCooldown = false;
+let wheelResetTimer = null;
+
+document.addEventListener(
+  'wheel',
+  (event) => {
+    if (!indexDrawer.hidden) return;
+    const absX = Math.abs(event.deltaX);
+    const absY = Math.abs(event.deltaY);
+    if (absX < 6 || absX <= absY) return;
+
+    event.preventDefault();
+    if (wheelCooldown || isFlipping) return;
+
+    wheelAccum += event.deltaX;
+    window.clearTimeout(wheelResetTimer);
+    wheelResetTimer = window.setTimeout(() => {
+      wheelAccum = 0;
+    }, 180);
+
+    if (Math.abs(wheelAccum) >= 45) {
+      if (wheelAccum > 0) {
+        safeFlipNext();
+      } else {
+        safeFlipPrev();
+      }
+      wheelAccum = 0;
+      wheelCooldown = true;
+      window.setTimeout(() => {
+        wheelCooldown = false;
+      }, 650);
+    }
+  },
+  { passive: false },
+);
+
 // Resize handler: rebuild cleanly on meaningful viewport or breakpoint change
 let resizeTimer = null;
 
