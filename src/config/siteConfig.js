@@ -1,51 +1,35 @@
 /**
- * Central configuration for The Things I Have Yet to Figure Out — Volume 01.
+ * Book configuration for The Story of Me, by Anirudh Vadrevu.
  *
- * Update this single file to:
- * 1. Add your author portrait (see README.md for instructions).
- * 2. Wire verified repository URLs for each project.
- * 3. Adjust publication metadata or external profile links.
+ * Portrait: place your photo at src/assets/author-portrait.jpg,
+ * import it below, and assign it to author.portrait.url.
+ *
+ * Project URLs: replace repoUrl: null with a verified repository URL.
  */
 
 export const siteConfig = {
-  publication: {
-    title: 'The Things I Have Yet to Figure Out',
-    titleLines: ['THE THINGS', 'I HAVE YET', 'TO FIGURE', 'OUT'],
+  book: {
+    title: 'THE STORY OF ME',
+    titleLines: ['THE STORY', 'OF ME'],
     author: 'Anirudh Vadrevu',
-    volume: 'Volume 01',
-    editionCode: 'VOL. 01',
-    subtitle: 'Notes on software, systems, and open questions.',
-    totalPages: 7,
-    localeLine: 'MANTHANI · MADRAS',
+    attribution: 'By',
+    totalPages: 8,
   },
 
-  /**
-   * Author Portrait Configuration
-   *
-   * To add your real photograph:
-   * 1. Place your image at: src/assets/author-portrait.jpg (or .webp / .png)
-   *    Recommended aspect ratio: 4:5 (portrait), minimum 800x1000 px.
-   * 2. Uncomment the import below and set `url: authorPortrait`.
-   *
-   * Example:
-   *   import authorPortrait from '../assets/author-portrait.jpg';
-   *   portrait: { url: authorPortrait, alt: 'Portrait of Anirudh Vadrevu', caption: '...' }
-   */
   author: {
     name: 'Anirudh Vadrevu',
     portrait: {
-      url: null, // Replace with imported image when ready
+      url: null,
       alt: 'Portrait of Anirudh Vadrevu',
-      caption: 'FIG. 01 — Author portrait placeholder. Add image via src/config/siteConfig.js.',
-      placeholderNote: 'src/assets/author-portrait.jpg',
+      placeholderPath: 'src/assets/author-portrait.jpg',
     },
     bio: [
-      'I build small, deliberate software tools and spend my time studying the seams between computer science, mathematics, and data.',
-      'This volume is kept as a working field journal: an honest record of the tools I use, the projects I am building, and the questions I have not yet answered.',
+      'I build small, focused software tools and study computer science, mathematics, and data science.',
+      'This book is a direct record of my background, technical tools, projects, and ongoing areas of study.',
     ],
     education: [
       {
-        degree: 'B.Tech in Computer Science & Engineering (AI & ML)',
+        degree: 'B.Tech CSE (AI & ML)',
         institution: 'JNTUH College of Engineering, Manthani',
       },
       {
@@ -56,165 +40,134 @@ export const siteConfig = {
   },
 
   /**
-   * Table of Contents (Index)
-   * `pageIndex` is 0-based for StPageFlip.
+   * Actual chapters only.
+   * Cover (pageIndex 0) and Contents (pageIndex 1) are introductory pages
+   * and are intentionally excluded from the chapter list.
    */
   chapters: [
     {
       number: '01',
-      title: 'Cover',
-      description: 'Title leaf & edition record',
-      pageNumber: '01',
-      pageIndex: 0,
-    },
-    {
-      number: '02',
-      title: 'Index',
-      description: 'Contents and navigation notes',
-      pageNumber: '02',
-      pageIndex: 1,
-    },
-    {
-      number: '03',
       title: 'The Author',
-      description: 'Portrait, biography & academic path',
-      pageNumber: '03',
+      pageNumber: '01',
       pageIndex: 2,
     },
     {
-      number: '04',
+      number: '02',
       title: 'The Workshop',
-      description: 'Confirmed languages, frameworks & tools',
-      pageNumber: '04',
+      pageNumber: '02',
       pageIndex: 3,
     },
     {
-      number: '05',
+      number: '03',
       title: 'Selected Works',
-      description: 'O.R.B.I.T., Scriblr, Tasklet & YonderX',
-      pageNumber: '05',
+      pageNumber: '03',
       pageIndex: 4,
     },
     {
-      number: '06',
-      title: 'Unfinished Chapters',
-      description: 'Ongoing inquiries & research interests',
-      pageNumber: '06',
+      number: '04',
+      title: 'Research Interests',
+      pageNumber: '04',
       pageIndex: 5,
     },
     {
-      number: '07',
-      title: 'Colophon',
-      description: 'Correspondence, links & press notes',
-      pageNumber: '07',
+      number: '05',
+      title: 'Current Explorations',
+      pageNumber: '05',
       pageIndex: 6,
     },
   ],
 
-  /**
-   * Confirmed Technical Inventory (no fabricated proficiency ratings)
-   */
-  workshop: {
-    note: 'Catalogued here are only confirmed languages, frameworks, and tools used in practice. No ratings or speculative entries are included.',
-    groups: [
-      {
-        code: 'A',
-        label: 'Languages',
-        items: ['Python', 'JavaScript', 'C', 'HTML', 'CSS'],
-      },
-      {
-        code: 'B',
-        label: 'Frameworks & Development',
-        items: ['Flask', 'Vue', 'SQLAlchemy'],
-      },
-      {
-        code: 'C',
-        label: 'Databases & Tools',
-        items: ['SQLite', 'Git', 'Bash'],
-      },
-    ],
-  },
+  workshop: [
+    {
+      label: 'Languages',
+      items: ['Python', 'JavaScript', 'C', 'HTML', 'CSS'],
+    },
+    {
+      label: 'Frameworks and Development',
+      items: ['Flask', 'Vue', 'SQLAlchemy'],
+    },
+    {
+      label: 'Databases and Tools',
+      items: ['SQLite', 'Git', 'Bash'],
+    },
+  ],
 
-  /**
-   * Selected Works
-   *
-   * Set `repoUrl` to a verified https://github.com/... link when confirmed.
-   * While `null`, the publication renders an honest configuration placeholder.
-   */
   projects: [
     {
-      id: 'orbit',
-      index: '01',
       name: 'O.R.B.I.T.',
-      subtitle: 'Organized Retrieval & Briefing Intelligence Terminal',
+      fullName: 'Organized Retrieval & Briefing Intelligence Terminal',
       description:
         'A personal assistant project exploring email intelligence, deterministic information extraction, task identification, and daily briefings.',
-      status: null, // Set only when verified (e.g., 'In active development')
-      repoUrl: null, // Placeholder: add verified GitHub URL here
-      repoPlaceholder: 'URL pending in siteConfig.js',
+      status: null,
+      repoUrl: null,
     },
     {
-      id: 'scriblr',
-      index: '02',
       name: 'Scriblr',
-      subtitle: '.sblr Diagram Markup Language',
+      fullName: 'Diagram Markup Language (.sblr)',
       description:
-        'A custom diagram markup language using the .sblr extension with a hybrid rendering approach.',
+        'A custom diagram markup language with a .sblr extension and a hybrid rendering approach.',
       status: null,
       repoUrl: null,
-      repoPlaceholder: 'URL pending in siteConfig.js',
     },
     {
-      id: 'tasklet',
-      index: '03',
       name: 'Tasklet',
-      subtitle: 'Lightweight Windows Calendar Widget',
+      fullName: 'Windows Calendar Widget',
       description:
-        'A minimal desktop calendar widget for Windows driven by a public iCal feed.',
+        'A lightweight Windows calendar widget using a public iCal feed.',
       status: null,
       repoUrl: null,
-      repoPlaceholder: 'URL pending in siteConfig.js',
     },
     {
-      id: 'yonderx',
-      index: '04',
       name: 'YonderX',
-      subtitle: 'Local Personal Agent Concept',
+      fullName: 'Local Agent Concept',
       description:
-        'A personal local-agent concept centered on controlled access to connected services.',
+        'A personal local-agent concept with controlled access to connected services.',
       status: null,
       repoUrl: null,
-      repoPlaceholder: 'URL pending in siteConfig.js',
     },
   ],
 
-  /**
-   * Ongoing Research Interests & Explorations
-   */
-  research: [
+  researchInterests: [
     {
-      number: 'I',
       title: 'Post-Quantum Cryptography',
-      tag: 'OPEN INQUIRY',
-      note: 'Exploring cryptographic primitives designed to withstand quantum adversaries, along with the mathematical structure and engineering trade-offs behind practical migration.',
+      description:
+        'Cryptographic primitives resilient to quantum adversaries, mathematical foundations, and practical transition trade-offs.',
     },
     {
-      number: 'II',
       title: 'Quantum Random Number Generation',
-      tag: 'ONGOING STUDY',
-      note: 'Examining QRNG principles, entropy sources, randomness extraction algorithms, and statistical verification methods.',
+      description:
+        'QRNG principles, entropy sources, extraction algorithms, and statistical verification methods.',
     },
     {
-      number: 'III',
       title: 'Machine Learning',
-      tag: 'ACTIVE EXPLORATION',
-      note: 'Continuing study and experimentation across statistical learning, modelling fundamentals, and applied data science.',
+      description:
+        'Statistical learning theory, modelling foundations, and applied data science.',
     },
   ],
 
-  /**
-   * Verified External Links
-   */
+  explorations: [
+    {
+      title: 'Deterministic information extraction',
+      description:
+        'Structuring email content, tasks, and daily summaries using predictable rules alongside personal assistant workflows in O.R.B.I.T.',
+    },
+    {
+      title: 'Hybrid diagram rendering',
+      description:
+        'Designing readable plain-text diagram syntax and rendering paths through Scriblr (.sblr).',
+    },
+    {
+      title: 'Controlled local automation',
+      description:
+        'Studying how a local personal agent can interact with connected services under explicit permission boundaries through YonderX.',
+    },
+    {
+      title: 'Quantum-era randomness and cryptography',
+      description:
+        'Ongoing reading and experimentation in post-quantum schemes and QRNG algorithms.',
+    },
+  ],
+
   links: [
     {
       label: 'GitHub',

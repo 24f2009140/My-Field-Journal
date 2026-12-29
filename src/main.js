@@ -6,17 +6,13 @@ import { PageFlip } from 'page-flip';
 import { siteConfig } from './config/siteConfig.js';
 import { renderAllPages } from './pages/renderPages.js';
 
-const TOTAL_PAGES = siteConfig.publication.totalPages;
+const TOTAL_PAGES = siteConfig.book.totalPages;
+const BOOK_ASPECT_RATIO = 0.74; // classic book page width / height
 
 const flipbookEl = document.getElementById('flipbook');
-const openingVeil = document.getElementById('opening-veil');
-const btnHome = document.getElementById('btn-home');
+const bookPositioner = document.getElementById('book-positioner');
 const btnPrev = document.getElementById('btn-prev');
 const btnNext = document.getElementById('btn-next');
-const btnEdgePrev = document.getElementById('btn-edge-prev');
-const btnEdgeNext = document.getElementById('btn-edge-next');
-const pageIndicator = document.getElementById('page-indicator');
-const chapterIndicator = document.getElementById('chapter-indicator');
 const srAnnouncer = document.getElementById('sr-announcer');
 
 const btnBookmark = document.getElementById('btn-bookmark');
@@ -25,155 +21,167 @@ const indexDrawer = document.getElementById('index-drawer');
 const drawerBackdrop = document.getElementById('drawer-backdrop');
 const drawerChapterList = document.getElementById('drawer-chapter-list');
 
-// Mount the seven art-directed pages
+// Render book pages
 flipbookEl.innerHTML = renderAllPages();
 
-// Populate bookmark / index drawer
-function renderDrawerLinks() {
-  drawerChapterList.innerHTML = siteConfig.chapters
-    .map(
-      (ch) => `
-      <li class="drawer-list__item">
-        <button
-          type="button"
-          class="drawer-link"
-          data-drawer-flip="${ch.pageIndex}"
-        >
-          <span class="drawer-link__num">${ch.number}</span>
-          <span class="drawer-link__body">
-            <span class="drawer-link__title">${ch.title}</span>
-            <span class="drawer-link__desc">${ch.description}</span>
-          </span>
-          <span class="drawer-link__page">p. ${ch.pageNumber}</span>
-        </button>
-      </li>
-    `,
-    )
-    .join('');
-}
-
-renderDrawerLinks();
+// Populate bookmark / contents drawer with actual chapters only
+drawerChapterList.innerHTML = siteConfig.chapters
+  .map(
+    (ch) => `
+    <li class="drawer-list__item">
+      <button type="button" class="drawer-link" data-drawer-flip="${ch.pageIndex}">
+        <span class="drawer-link__num">${ch.number}</span>
+        <span class="drawer-link__title">${ch.title}</span>
+        <span class="drawer-link__page">${ch.pageNumber}</span>
+      </button>
+    </li>
+  `,
+  )
+  .join('');
 
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+function computeBookDimensions() {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const isMobile = vw <= 900;
+
+  if (isMobile) {
+    const availW = Math.max(260, vw - 28);
+    const availH = Math.max(360, vh - 32);
+    let pageH = availH;
+    let pageW = pageH * BOOK_ASPECT_RATIO;
+    if (pageW > availW) {
+      pageW = availW;
+      pageH = pageW / BOOK_ASPECT_RATIO;
+    }
+    return { width: Math.floor(pageW), height: Math.floor(pageH), isMobile: true };
+  }
+
+  // Desktop / laptop / landscape tablet: maximize book inside viewport
+  const availW = Math.max(600, vw - 96);
+  const availH = Math.max(420, vh - 40);
+  let pageH = availH;
+  let pageW = pageH * BOOK_ASPECT_RATIO;
+
+  if (pageW * 2 > availW) {
+    pageW = availW / 2;
+    pageH = pageW / BOOK_ASPECT_RATIO;
+  }
+
+  return { width: Math.floor(pageW), height: Math.floor(pageH), isMobile: false };
+}
+
+const initialDims = computeBookDimensions();
+bookPositioner.style.setProperty('--page-w', `${initialDims.width}px`);
+
 const pageFlip = new PageFlip(flipbookEl, {
-  width: 470,
-  height: 620,
-  size: 'stretch',
-  minWidth: 280,
-  maxWidth: 490,
-  minHeight: 400,
-  maxHeight: 635,
+  width: initialDims.width,
+  height: initialDims.height,
+  size: 'fixed',
+  minWidth: 260,
+  maxWidth: 900,
+  minHeight: 360,
+  maxHeight: 1100,
   drawShadow: true,
-  maxShadowOpacity: 0.46,
+  maxShadowOpacity: 0.44,
   showCover: true,
   usePortrait: true,
   mobileScrollSupport: false,
-  flippingTime: prefersReducedMotion ? 80 : 820,
+  flippingTime: prefersReducedMotion ? 80 : 780,
   autoSize: true,
-  showPageCorners: true,
-  swipeDistance: 28,
+  // Critical: disable automatic corner pull / curl on hover
+  showPageCorners: false,
+  swipeDistance: 36,
   clickEventForward: true,
   useMouseEvents: true,
 });
 
-const pageElements = flipbookEl.querySelectorAll('.page-sheet');
-pageFlip.loadFromHTML(pageElements);
+pageFlip.loadFromHTML(flipbookEl.querySelectorAll('.page-sheet'));
 
-function pad2(n) {
-  return String(n).padStart(2, '0');
+let isFlipping = false;
+
+function getPageLabel(index) {
+  if (index === 0) return 'Cover: The Story of Me';
+  if (index === 1) return 'Contents';
+  if (index === TOTAL_PAGES - 1) return 'Back Cover';
+  const ch = siteConfig.chapters.find((c) => c.pageIndex === index);
+  return ch ? `Chapter ${ch.number}: ${ch.title}` : `Page ${index}`;
 }
 
-function isPortraitMode() {
-  return pageFlip.getOrientation() === 'portrait' || window.innerWidth <= 900;
-}
-
-function getChapterForIndex(index) {
-  return siteConfig.chapters[index] || siteConfig.chapters[0];
-}
-
-function updateReaderUI(currentIndex) {
+function updateState(currentIndex) {
   const safeIndex = Math.max(0, Math.min(TOTAL_PAGES - 1, currentIndex));
-  const portrait = isPortraitMode();
+  const portrait = pageFlip.getOrientation() === 'portrait' || window.innerWidth <= 900;
 
-  // Compute readable spread indicator
-  let label;
-  let chapterText;
-  if (portrait || safeIndex === 0) {
-    const ch = getChapterForIndex(safeIndex);
-    label = `Page ${pad2(safeIndex + 1)} of ${pad2(TOTAL_PAGES)}`;
-    chapterText = ch.title;
+  // Position closed front/back covers centered in viewport on desktop
+  if (portrait) {
+    bookPositioner.dataset.coverState = 'open';
+  } else if (safeIndex === 0) {
+    bookPositioner.dataset.coverState = 'front';
+  } else if (safeIndex >= TOTAL_PAGES - 1) {
+    bookPositioner.dataset.coverState = 'back';
   } else {
-    // In desktop 2-page spread with showCover:true:
-    // Spreads are (1,2), (3,4), (5,6)
-    const leftIdx = safeIndex % 2 === 1 ? safeIndex : safeIndex - 1;
-    const rightIdx = Math.min(leftIdx + 1, TOTAL_PAGES - 1);
-    const leftCh = getChapterForIndex(leftIdx);
-    const rightCh = getChapterForIndex(rightIdx);
-    if (leftIdx === rightIdx) {
-      label = `Page ${pad2(leftIdx + 1)} of ${pad2(TOTAL_PAGES)}`;
-      chapterText = leftCh.title;
-    } else {
-      label = `Pages ${pad2(leftIdx + 1)}–${pad2(rightIdx + 1)} of ${pad2(TOTAL_PAGES)}`;
-      chapterText = `${leftCh.title} / ${rightCh.title}`;
-    }
+    bookPositioner.dataset.coverState = 'open';
   }
 
-  pageIndicator.textContent = label;
-  chapterIndicator.textContent = chapterText;
-  srAnnouncer.textContent = `${label}: ${chapterText}`;
-
-  const atStart = safeIndex <= 0;
-  const atEnd = portrait
-    ? safeIndex >= TOTAL_PAGES - 1
-    : safeIndex >= TOTAL_PAGES - 2;
-
-  btnPrev.disabled = atStart;
-  btnEdgePrev.disabled = atStart;
-  btnNext.disabled = atEnd;
-  btnEdgeNext.disabled = atEnd;
+  btnPrev.disabled = safeIndex <= 0;
+  btnNext.disabled = safeIndex >= TOTAL_PAGES - 1;
 
   // Highlight active chapter(s) in drawer
-  const drawerButtons = drawerChapterList.querySelectorAll('.drawer-link');
-  drawerButtons.forEach((btn) => {
+  const buttons = drawerChapterList.querySelectorAll('.drawer-link');
+  buttons.forEach((btn) => {
     const idx = Number(btn.dataset.drawerFlip);
     const active =
-      portrait || safeIndex === 0
+      portrait || safeIndex === 0 || safeIndex >= TOTAL_PAGES - 1
         ? idx === safeIndex
         : idx === safeIndex || idx === safeIndex + 1;
     btn.classList.toggle('is-active', active);
   });
+
+  srAnnouncer.textContent = getPageLabel(safeIndex);
 }
 
-function goToPage(targetIndex) {
-  const safeTarget = Math.max(0, Math.min(TOTAL_PAGES - 1, targetIndex));
+function safeFlipNext() {
+  if (isFlipping) return;
   const current = pageFlip.getCurrentPageIndex();
-  if (current === safeTarget) {
-    return;
-  }
-  pageFlip.flip(safeTarget);
+  if (current >= TOTAL_PAGES - 1) return;
+  pageFlip.flipNext();
 }
 
-// StPageFlip events
+function safeFlipPrev() {
+  if (isFlipping) return;
+  const current = pageFlip.getCurrentPageIndex();
+  if (current <= 0) return;
+  pageFlip.flipPrev();
+}
+
+function safeFlipTo(targetIndex) {
+  if (isFlipping) return;
+  const target = Math.max(0, Math.min(TOTAL_PAGES - 1, targetIndex));
+  if (pageFlip.getCurrentPageIndex() === target) return;
+  pageFlip.flip(target);
+}
+
+pageFlip.on('changeState', (event) => {
+  isFlipping = event.data === 'flipping';
+});
+
 pageFlip.on('flip', (event) => {
-  updateReaderUI(event.data);
+  updateState(event.data);
 });
 
 pageFlip.on('changeOrientation', () => {
-  updateReaderUI(pageFlip.getCurrentPageIndex());
+  updateState(pageFlip.getCurrentPageIndex());
 });
 
-// Initialize UI immediately
-updateReaderUI(0);
+// Initial state
+updateState(0);
 
-// Navigation buttons
-btnHome.addEventListener('click', () => goToPage(0));
-btnPrev.addEventListener('click', () => pageFlip.flipPrev());
-btnEdgePrev.addEventListener('click', () => pageFlip.flipPrev());
-btnNext.addEventListener('click', () => pageFlip.flipNext());
-btnEdgeNext.addEventListener('click', () => pageFlip.flipNext());
+// Edge controls
+btnPrev.addEventListener('click', safeFlipPrev);
+btnNext.addEventListener('click', safeFlipNext);
 
-// Delegated clicks for in-page navigation buttons (Cover "Open volume", Page 02 Index)
+// In-page Contents chapter links
 flipbookEl.addEventListener('click', (event) => {
   const trigger = event.target.closest('[data-flip-to]');
   if (!trigger) return;
@@ -181,18 +189,18 @@ flipbookEl.addEventListener('click', (event) => {
   event.stopPropagation();
   const target = Number(trigger.dataset.flipTo);
   if (Number.isFinite(target)) {
-    goToPage(target);
+    safeFlipTo(target);
   }
 });
 
-// Prevent StPageFlip from swallowing link clicks inside pages
+// Prevent StPageFlip from hijacking clicks on interactive links/buttons
 flipbookEl.addEventListener('pointerdown', (event) => {
   if (event.target.closest('a, button')) {
     event.stopPropagation();
   }
 });
 
-// Bookmark drawer state
+// Bookmark / Contents drawer
 let lastFocusedBeforeDrawer = null;
 
 function openDrawer() {
@@ -230,8 +238,7 @@ drawerChapterList.addEventListener('click', (event) => {
   const target = Number(btn.dataset.drawerFlip);
   closeDrawer();
   if (Number.isFinite(target)) {
-    // Allow drawer close transition frame before flipping
-    requestAnimationFrame(() => goToPage(target));
+    requestAnimationFrame(() => safeFlipTo(target));
   }
 });
 
@@ -242,39 +249,48 @@ document.addEventListener('keydown', (event) => {
     return;
   }
 
-  // Ignore navigation keys when user is inside interactive inputs or drawer
   if (!indexDrawer.hidden) return;
   const tag = event.target.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 
   if (event.key === 'ArrowRight' || event.key === 'PageDown') {
     event.preventDefault();
-    pageFlip.flipNext();
+    safeFlipNext();
   } else if (event.key === 'ArrowLeft' || event.key === 'PageUp') {
     event.preventDefault();
-    pageFlip.flipPrev();
+    safeFlipPrev();
   } else if (event.key === 'Home') {
     event.preventDefault();
-    goToPage(0);
+    safeFlipTo(0);
   } else if (event.key === 'End') {
     event.preventDefault();
-    goToPage(TOTAL_PAGES - 1);
+    safeFlipTo(TOTAL_PAGES - 1);
   } else if (event.key.toLowerCase() === 'i' && !event.ctrlKey && !event.metaKey) {
     event.preventDefault();
     openDrawer();
   }
 });
 
-// Subtle opening veil dismissal
-function dismissVeil() {
-  if (!openingVeil) return;
-  openingVeil.classList.add('is-hidden');
-  window.setTimeout(() => {
-    openingVeil.remove();
-  }, 700);
-}
+// Resize handler to preserve fullscreen book proportions
+let resizeTimer = null;
+let lastWidth = initialDims.width;
+let lastHeight = initialDims.height;
 
-window.addEventListener('load', () => {
-  const delay = prefersReducedMotion ? 0 : 420;
-  window.setTimeout(dismissVeil, delay);
+window.addEventListener('resize', () => {
+  window.clearTimeout(resizeTimer);
+  resizeTimer = window.setTimeout(() => {
+    const dims = computeBookDimensions();
+    if (Math.abs(dims.width - lastWidth) < 12 && Math.abs(dims.height - lastHeight) < 12) {
+      return;
+    }
+    lastWidth = dims.width;
+    lastHeight = dims.height;
+    bookPositioner.style.setProperty('--page-w', `${dims.width}px`);
+
+    const currentSettings = pageFlip.getSettings();
+    currentSettings.width = dims.width;
+    currentSettings.height = dims.height;
+    pageFlip.update();
+    updateState(pageFlip.getCurrentPageIndex());
+  }, 150);
 });

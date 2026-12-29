@@ -1,38 +1,28 @@
 :root {
-  /* Reading Desk & Paper Palette */
-  --bg-desk: #1e1c19;
-  --bg-desk-deep: #151311;
-  --paper-base: #f5f0e6;
-  --paper-cover: #eee7d8;
-  --paper-colophon: #f0eadc;
-  --paper-edge: #dfd5c2;
+  /* Table & Paper */
+  --bg-table: #141312;
+  --paper: #faf8f4;
+  --paper-cover: #f4f1ea;
+  --paper-back: #f4f1ea;
 
-  /* Ink */
-  --ink: #1b1916;
-  --ink-secondary: #433d35;
-  --ink-muted: #6f6659;
-  --ink-faint: #988e80;
+  /* High-Contrast Ink */
+  --ink: #111111;
+  --ink-secondary: #33312e;
+  --ink-muted: #625e57;
 
   /* Rules */
-  --rule: rgba(27, 25, 22, 0.16);
-  --rule-strong: rgba(27, 25, 22, 0.42);
-  --rule-accent: rgba(140, 47, 35, 0.55);
+  --rule: rgba(17, 17, 17, 0.14);
+  --rule-strong: rgba(17, 17, 17, 0.38);
 
-  /* Restrained Accent — Dark Rust / Venetian Red */
-  --accent: #8c2f23;
-  --accent-hover: #6e2218;
-  --accent-soft: rgba(140, 47, 35, 0.08);
+  /* Restrained Signal Red */
+  --accent: #b3261e;
+  --accent-soft: rgba(179, 38, 30, 0.06);
 
   /* Typography */
   --font-display: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
   --font-body: 'Newsreader', Georgia, 'Palatino Linotype', serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
-
-  /* Elevation */
-  --book-shadow:
-    0 24px 60px rgba(0, 0, 0, 0.52),
-    0 8px 20px rgba(0, 0, 0, 0.34);
+  --font-mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
 
   /* Motion */
-  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-book: cubic-bezier(0.22, 1, 0.36, 1);
 }
