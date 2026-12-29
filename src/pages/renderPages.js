@@ -9,15 +9,6 @@ function escapeHtml(value) {
     .replaceAll("'", '&#39;');
 }
 
-function pageHeader(chapterNumber, chapterTitle) {
-  return `
-    <div class="page-head">
-      <span class="page-head__chapter">Chapter ${escapeHtml(chapterNumber)}</span>
-      <span>${escapeHtml(chapterTitle)}</span>
-    </div>
-  `;
-}
-
 function pageFooter(pageNumber) {
   return `
     <div class="page-foot">
@@ -108,25 +99,40 @@ function renderChapter01Author() {
     )
     .join('');
 
+  const interestsHtml = author.interests
+    .map((item) => `<li>${escapeHtml(item)}</li>`)
+    .join('');
+
   return `
     <section class="page-sheet" data-page-index="2" aria-label="Chapter 01: The Author">
       <div class="page-inner">
-        ${pageHeader('01', 'The Author')}
+        <div class="author-intro">
+          <div class="author-portrait-frame">
+            ${portraitHtml}
+          </div>
 
-        <div class="author-portrait-frame">
-          ${portraitHtml}
+          <div class="author-intro__text">
+            <h2 class="author-name">${escapeHtml(author.name)}</h2>
+            <div class="author-bio">
+              ${bioHtml}
+            </div>
+          </div>
         </div>
 
-        <h2 class="author-name">${escapeHtml(author.name)}</h2>
-        <div class="author-bio">
-          ${bioHtml}
-        </div>
+        <div class="author-meta-grid">
+          <div class="education-section">
+            <h3 class="section-kicker">Education</h3>
+            <ul class="education-list">
+              ${eduHtml}
+            </ul>
+          </div>
 
-        <div class="education-section">
-          <h3 class="education-section__title">Education</h3>
-          <ul class="education-list">
-            ${eduHtml}
-          </ul>
+          <div class="interests-section">
+            <h3 class="section-kicker">Research Interests</h3>
+            <ul class="interests-list">
+              ${interestsHtml}
+            </ul>
+          </div>
         </div>
 
         ${pageFooter('01')}
@@ -135,29 +141,82 @@ function renderChapter01Author() {
   `;
 }
 
-function renderChapter02Workshop() {
-  const groupsHtml = siteConfig.workshop
+function renderChapter02Toolkit() {
+  const { toolkit } = siteConfig;
+
+  const languagesHtml = toolkit.languages
+    .map((lang) => `<span class="lang-item">${escapeHtml(lang)}</span>`)
+    .join('');
+
+  const frameworksHtml = toolkit.frameworks
+    .map((fw) => `<li>${escapeHtml(fw)}</li>`)
+    .join('');
+
+  const dbHtml = toolkit.databasesAndData
+    .map((item) => `<li>${escapeHtml(item)}</li>`)
+    .join('');
+
+  const toolsHtml = toolkit.tools
+    .map((tool) => `<li>${escapeHtml(tool)}</li>`)
+    .join('');
+
+  const appAreasHtml = toolkit.applicationDevelopment.areas
     .map(
-      (group) => `
-      <div class="workshop-group">
-        <h3 class="workshop-group__label">${escapeHtml(group.label)}</h3>
-        <ul class="workshop-items">
-          ${group.items.map((item) => `<li class="workshop-item">${escapeHtml(item)}</li>`).join('')}
-        </ul>
-      </div>
+      (area) => `
+      <li>
+        <span>${escapeHtml(area.label)}</span>
+        ${area.note ? `<span class="toolkit-note">${escapeHtml(area.note)}</span>` : ''}
+      </li>
     `,
     )
     .join('');
 
   return `
-    <section class="page-sheet" data-page-index="3" aria-label="Chapter 02: The Workshop">
+    <section class="page-sheet" data-page-index="3" aria-label="Chapter 02: Technical Toolkit">
       <div class="page-inner">
-        ${pageHeader('02', 'The Workshop')}
-        <h2 class="chapter-title">The Workshop</h2>
+        <h2 class="chapter-title">Technical Toolkit</h2>
 
-        <div class="workshop-list">
-          ${groupsHtml}
+        <!-- Prominent Programming Languages strip -->
+        <section class="tk-languages">
+          <h3 class="section-kicker">Programming Languages</h3>
+          <div class="lang-row">
+            ${languagesHtml}
+          </div>
+        </section>
+
+        <!-- Two-column middle band: Frameworks/Libraries + Databases/Data -->
+        <div class="tk-grid">
+          <section class="tk-col">
+            <h3 class="section-kicker">Frameworks and Libraries</h3>
+            <ul class="tk-list">
+              ${frameworksHtml}
+            </ul>
+          </section>
+
+          <section class="tk-col">
+            <h3 class="section-kicker">Databases and Data</h3>
+            <ul class="tk-list">
+              ${dbHtml}
+            </ul>
+          </section>
         </div>
+
+        <!-- Compact Development Tools band -->
+        <section class="tk-tools">
+          <h3 class="section-kicker">Development and Engineering Tools</h3>
+          <ul class="tk-tools-list">
+            ${toolsHtml}
+          </ul>
+        </section>
+
+        <!-- Application Development overview -->
+        <section class="tk-app">
+          <h3 class="section-kicker">Application Development</h3>
+          <p class="tk-app-summary">${escapeHtml(toolkit.applicationDevelopment.summary)}</p>
+          <ul class="tk-app-list">
+            ${appAreasHtml}
+          </ul>
+        </section>
 
         ${pageFooter('02')}
       </div>
@@ -165,96 +224,76 @@ function renderChapter02Workshop() {
   `;
 }
 
-function renderChapter03SelectedWorks() {
-  const worksHtml = siteConfig.projects
-    .map((project) => {
-      const repoHtml = project.repoUrl
-        ? `<a class="work-link" href="${escapeHtml(project.repoUrl)}" target="_blank" rel="noopener noreferrer">Repository</a>`
-        : '';
-      const statusHtml = project.status
-        ? `<span class="work-status">${escapeHtml(project.status)}</span>`
-        : '';
+function renderProjectFooter(project) {
+  const repoHtml = project.repoUrl
+    ? `<a class="work-link" href="${escapeHtml(project.repoUrl)}" target="_blank" rel="noopener noreferrer">Repository &#8599;</a>`
+    : `<span class="work-placeholder">Repo URL pending</span>`;
 
-      return `
-      <article class="work-entry">
-        <div class="work-entry__head">
-          <h3 class="work-entry__name">${escapeHtml(project.name)}</h3>
-          ${repoHtml || statusHtml}
-        </div>
-        <p class="work-entry__sub">${escapeHtml(project.fullName)}</p>
-        <p class="work-entry__desc">${escapeHtml(project.description)}</p>
-      </article>
-    `;
-    })
-    .join('');
+  return `
+    <div class="work-meta">
+      <span class="work-status">${escapeHtml(project.status)}</span>
+      ${repoHtml}
+    </div>
+  `;
+}
+
+function renderChapter03SelectedWorks() {
+  const [orbit, scriblr, tasklet, yonderx] = siteConfig.projects;
 
   return `
     <section class="page-sheet" data-page-index="4" aria-label="Chapter 03: Selected Works">
       <div class="page-inner">
-        ${pageHeader('03', 'Selected Works')}
         <h2 class="chapter-title">Selected Works</h2>
 
-        <div class="works-list">
-          ${worksHtml}
+        <div class="works-editorial">
+          <!-- Featured lead entry: O.R.B.I.T. -->
+          <article class="work-orbit">
+            <div class="work-orbit__main">
+              <h3 class="work-name">${escapeHtml(orbit.name)}</h3>
+              <p class="work-sub">${escapeHtml(orbit.subtitle)}</p>
+              <p class="work-desc">${escapeHtml(orbit.description)}</p>
+            </div>
+            <ul class="work-focus-list work-focus-list--side">
+              ${orbit.focus.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}
+            </ul>
+            <div class="work-orbit__foot">
+              ${renderProjectFooter(orbit)}
+            </div>
+          </article>
+
+          <!-- Split asymmetric entry: Scriblr -->
+          <article class="work-scriblr">
+            <div class="work-scriblr__ext" aria-hidden="true">.sblr</div>
+            <div class="work-scriblr__body">
+              <h3 class="work-name work-name--sm">${escapeHtml(scriblr.name)}</h3>
+              <p class="work-sub">${escapeHtml(scriblr.subtitle)}</p>
+              <p class="work-desc">${escapeHtml(scriblr.description)}</p>
+              <p class="work-focus-inline">${scriblr.focus.map(escapeHtml).join(' / ')}</p>
+              ${renderProjectFooter(scriblr)}
+            </div>
+          </article>
+
+          <!-- Paired lower entries: Tasklet + YonderX -->
+          <div class="works-pair">
+            <article class="work-tasklet">
+              <h3 class="work-name work-name--sm">${escapeHtml(tasklet.name)}</h3>
+              <p class="work-sub">${escapeHtml(tasklet.subtitle)}</p>
+              <p class="work-desc">${escapeHtml(tasklet.description)}</p>
+              <p class="work-focus-inline">${tasklet.focus.map(escapeHtml).join(' / ')}</p>
+              ${renderProjectFooter(tasklet)}
+            </article>
+
+            <article class="work-yonderx">
+              <h3 class="work-name work-name--sm">${escapeHtml(yonderx.name)}</h3>
+              <p class="work-sub">${escapeHtml(yonderx.subtitle)}</p>
+              <p class="work-desc">${escapeHtml(yonderx.description)}</p>
+              <p class="work-focus-inline">${yonderx.focus.map(escapeHtml).join(' / ')}</p>
+              ${renderProjectFooter(yonderx)}
+            </article>
+          </div>
         </div>
 
         ${pageFooter('03')}
-      </div>
-    </section>
-  `;
-}
-
-function renderChapter04ResearchInterests() {
-  const itemsHtml = siteConfig.researchInterests
-    .map(
-      (item) => `
-      <article class="research-entry">
-        <h3 class="research-entry__title">${escapeHtml(item.title)}</h3>
-        <p class="research-entry__desc">${escapeHtml(item.description)}</p>
-      </article>
-    `,
-    )
-    .join('');
-
-  return `
-    <section class="page-sheet" data-page-index="5" aria-label="Chapter 04: Research Interests">
-      <div class="page-inner">
-        ${pageHeader('04', 'Research Interests')}
-        <h2 class="chapter-title">Research Interests</h2>
-
-        <div class="research-list">
-          ${itemsHtml}
-        </div>
-
-        ${pageFooter('04')}
-      </div>
-    </section>
-  `;
-}
-
-function renderChapter05Explorations() {
-  const itemsHtml = siteConfig.explorations
-    .map(
-      (item) => `
-      <article class="exploration-entry">
-        <h3 class="exploration-entry__title">${escapeHtml(item.title)}</h3>
-        <p class="exploration-entry__desc">${escapeHtml(item.description)}</p>
-      </article>
-    `,
-    )
-    .join('');
-
-  return `
-    <section class="page-sheet" data-page-index="6" aria-label="Chapter 05: Current Explorations">
-      <div class="page-inner">
-        ${pageHeader('05', 'Current Explorations')}
-        <h2 class="chapter-title">Current Explorations</h2>
-
-        <div class="exploration-list">
-          ${itemsHtml}
-        </div>
-
-        ${pageFooter('05')}
       </div>
     </section>
   `;
@@ -283,7 +322,7 @@ function renderBackCover() {
     .join('');
 
   return `
-    <section class="page-sheet page-sheet--back" data-density="hard" data-page-index="7" aria-label="Back cover">
+    <section class="page-sheet page-sheet--back" data-density="hard" data-page-index="5" aria-label="Back cover">
       <div class="page-inner">
         <div class="back-cover-layout">
           <div class="back-top">
@@ -310,10 +349,8 @@ export function renderAllPages() {
     renderCover(),
     renderContents(),
     renderChapter01Author(),
-    renderChapter02Workshop(),
+    renderChapter02Toolkit(),
     renderChapter03SelectedWorks(),
-    renderChapter04ResearchInterests(),
-    renderChapter05Explorations(),
     renderBackCover(),
   ].join('');
 }

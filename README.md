@@ -7,10 +7,8 @@ Interactive digital book by Anirudh Vadrevu, built with Vite and [StPageFlip](ht
 - Cover: THE STORY OF ME
 - Index: Contents
 - Chapter 01: The Author
-- Chapter 02: The Workshop
+- Chapter 02: Technical Toolkit
 - Chapter 03: Selected Works
-- Chapter 04: Research Interests
-- Chapter 05: Current Explorations
 - Back Cover: Links (GitHub, LinkedIn, Kaggle)
 
 Cover and Contents are introductory pages and are excluded from the chapter list.
@@ -55,6 +53,6 @@ The Vite config uses `base: './'`, so the site deploys cleanly from either `My-F
 
 ## Controls
 
-- Click, drag, or swipe pages to turn. Hovering over page corners does not pull or curl pages.
+- Click, drag, swipe, or horizontally scroll (`deltaX`) to turn pages. Hovering over page corners does not pull or curl pages.
 - Use the floating bookmark button (`I`) to open Contents and turn directly to any chapter.
 - Keyboard: `ArrowLeft`, `ArrowRight`, `PageUp`, `PageDown`, `Home`, `End`, `I`, `Esc`.

@@ -25,10 +25,8 @@
 | Chapter | Title | Page |
 | :--- | :--- | :--- |
 | `01` | The Author | `01` |
-| `02` | The Workshop | `02` |
+| `02` | Technical Toolkit | `02` |
 | `03` | Selected Works | `03` |
-| `04` | Research Interests | `04` |
-| `05` | Current Explorations | `05` |
 
 ---
 
