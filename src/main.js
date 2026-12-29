@@ -8,6 +8,7 @@ import { renderAllPages } from './pages/renderPages.js';
 
 const TOTAL_PAGES = siteConfig.book.totalPages;
 const BOOK_ASPECT_RATIO = 0.74; // classic book page width / height
+const MOBILE_BREAKPOINT = 768;
 
 const flipbookEl = document.getElementById('flipbook');
 const bookPositioner = document.getElementById('book-positioner');
@@ -21,8 +22,7 @@ const indexDrawer = document.getElementById('index-drawer');
 const drawerBackdrop = document.getElementById('drawer-backdrop');
 const drawerChapterList = document.getElementById('drawer-chapter-list');
 
-// Render book pages
-flipbookEl.innerHTML = renderAllPages();
+const pagesMarkup = renderAllPages();
 
 // Populate bookmark / contents drawer with actual chapters only
 drawerChapterList.innerHTML = siteConfig.chapters
@@ -44,11 +44,11 @@ const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)
 function computeBookDimensions() {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
-  const isMobile = vw <= 900;
+  const isMobile = vw < MOBILE_BREAKPOINT;
 
   if (isMobile) {
-    const availW = Math.max(260, vw - 28);
-    const availH = Math.max(360, vh - 32);
+    const availW = Math.max(260, vw - 24);
+    const availH = Math.max(360, vh - 28);
     let pageH = availH;
     let pageW = pageH * BOOK_ASPECT_RATIO;
     if (pageW > availW) {
@@ -58,9 +58,9 @@ function computeBookDimensions() {
     return { width: Math.floor(pageW), height: Math.floor(pageH), isMobile: true };
   }
 
-  // Desktop / laptop / landscape tablet: maximize book inside viewport
+  // Laptop / Desktop / Landscape tablet: always force 2-page spread inside viewport
   const availW = Math.max(600, vw - 96);
-  const availH = Math.max(420, vh - 40);
+  const availH = Math.max(380, vh - 36);
   let pageH = availH;
   let pageW = pageH * BOOK_ASPECT_RATIO;
 
@@ -72,34 +72,9 @@ function computeBookDimensions() {
   return { width: Math.floor(pageW), height: Math.floor(pageH), isMobile: false };
 }
 
-const initialDims = computeBookDimensions();
-bookPositioner.style.setProperty('--page-w', `${initialDims.width}px`);
-
-const pageFlip = new PageFlip(flipbookEl, {
-  width: initialDims.width,
-  height: initialDims.height,
-  size: 'fixed',
-  minWidth: 260,
-  maxWidth: 900,
-  minHeight: 360,
-  maxHeight: 1100,
-  drawShadow: true,
-  maxShadowOpacity: 0.44,
-  showCover: true,
-  usePortrait: true,
-  mobileScrollSupport: false,
-  flippingTime: prefersReducedMotion ? 80 : 780,
-  autoSize: true,
-  // Critical: disable automatic corner pull / curl on hover
-  showPageCorners: false,
-  swipeDistance: 36,
-  clickEventForward: true,
-  useMouseEvents: true,
-});
-
-pageFlip.loadFromHTML(flipbookEl.querySelectorAll('.page-sheet'));
-
+let pageFlip = null;
 let isFlipping = false;
+let lastDims = computeBookDimensions();
 
 function getPageLabel(index) {
   if (index === 0) return 'Cover: The Story of Me';
@@ -111,10 +86,9 @@ function getPageLabel(index) {
 
 function updateState(currentIndex) {
   const safeIndex = Math.max(0, Math.min(TOTAL_PAGES - 1, currentIndex));
-  const portrait = pageFlip.getOrientation() === 'portrait' || window.innerWidth <= 900;
+  const isMobile = window.innerWidth < MOBILE_BREAKPOINT;
 
-  // Position closed front/back covers centered in viewport on desktop
-  if (portrait) {
+  if (isMobile) {
     bookPositioner.dataset.coverState = 'open';
   } else if (safeIndex === 0) {
     bookPositioner.dataset.coverState = 'front';
@@ -127,12 +101,11 @@ function updateState(currentIndex) {
   btnPrev.disabled = safeIndex <= 0;
   btnNext.disabled = safeIndex >= TOTAL_PAGES - 1;
 
-  // Highlight active chapter(s) in drawer
   const buttons = drawerChapterList.querySelectorAll('.drawer-link');
   buttons.forEach((btn) => {
     const idx = Number(btn.dataset.drawerFlip);
     const active =
-      portrait || safeIndex === 0 || safeIndex >= TOTAL_PAGES - 1
+      isMobile || safeIndex === 0 || safeIndex >= TOTAL_PAGES - 1
         ? idx === safeIndex
         : idx === safeIndex || idx === safeIndex + 1;
     btn.classList.toggle('is-active', active);
@@ -141,64 +114,110 @@ function updateState(currentIndex) {
   srAnnouncer.textContent = getPageLabel(safeIndex);
 }
 
+function initPageFlip(startPage = 0) {
+  const dims = computeBookDimensions();
+  lastDims = dims;
+  isFlipping = false;
+
+  // Rebuild DOM container cleanly when initializing or crossing breakpoint
+  const existing = document.getElementById('flipbook');
+  let mount = existing;
+  if (pageFlip) {
+    pageFlip.destroy();
+    mount = document.createElement('div');
+    mount.id = 'flipbook';
+    mount.className = 'flipbook';
+    mount.setAttribute('aria-label', 'The Story of Me by Anirudh Vadrevu');
+    bookPositioner.appendChild(mount);
+  }
+
+  mount.innerHTML = pagesMarkup;
+  mount.style.width = dims.isMobile ? `${dims.width}px` : `${dims.width * 2}px`;
+  mount.style.height = `${dims.height}px`;
+  bookPositioner.style.setProperty('--page-w', `${dims.width}px`);
+
+  pageFlip = new PageFlip(mount, {
+    width: dims.width,
+    height: dims.height,
+    size: 'fixed',
+    minWidth: 260,
+    maxWidth: 960,
+    minHeight: 360,
+    maxHeight: 1200,
+    startPage,
+    drawShadow: true,
+    maxShadowOpacity: 0.44,
+    showCover: true,
+    // Force 2-page spread on laptops/desktops (>= 768px), single page on mobile
+    usePortrait: dims.isMobile,
+    mobileScrollSupport: false,
+    flippingTime: prefersReducedMotion ? 80 : 780,
+    autoSize: false,
+    // Critical: disable automatic corner pull / curl on hover
+    showPageCorners: false,
+    swipeDistance: 36,
+    clickEventForward: true,
+    useMouseEvents: true,
+  });
+
+  pageFlip.loadFromHTML(mount.querySelectorAll('.page-sheet'));
+
+  pageFlip.on('changeState', (event) => {
+    isFlipping = event.data === 'flipping';
+  });
+
+  pageFlip.on('flip', (event) => {
+    updateState(event.data);
+  });
+
+  pageFlip.on('changeOrientation', () => {
+    updateState(pageFlip.getCurrentPageIndex());
+  });
+
+  mount.addEventListener('click', (event) => {
+    const trigger = event.target.closest('[data-flip-to]');
+    if (!trigger) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const target = Number(trigger.dataset.flipTo);
+    if (Number.isFinite(target)) {
+      safeFlipTo(target);
+    }
+  });
+
+  mount.addEventListener('pointerdown', (event) => {
+    if (event.target.closest('a, button')) {
+      event.stopPropagation();
+    }
+  });
+
+  updateState(startPage);
+}
+
 function safeFlipNext() {
-  if (isFlipping) return;
-  const current = pageFlip.getCurrentPageIndex();
-  if (current >= TOTAL_PAGES - 1) return;
+  if (!pageFlip || isFlipping) return;
+  if (pageFlip.getCurrentPageIndex() >= TOTAL_PAGES - 1) return;
   pageFlip.flipNext();
 }
 
 function safeFlipPrev() {
-  if (isFlipping) return;
-  const current = pageFlip.getCurrentPageIndex();
-  if (current <= 0) return;
+  if (!pageFlip || isFlipping) return;
+  if (pageFlip.getCurrentPageIndex() <= 0) return;
   pageFlip.flipPrev();
 }
 
 function safeFlipTo(targetIndex) {
-  if (isFlipping) return;
+  if (!pageFlip || isFlipping) return;
   const target = Math.max(0, Math.min(TOTAL_PAGES - 1, targetIndex));
   if (pageFlip.getCurrentPageIndex() === target) return;
   pageFlip.flip(target);
 }
 
-pageFlip.on('changeState', (event) => {
-  isFlipping = event.data === 'flipping';
-});
-
-pageFlip.on('flip', (event) => {
-  updateState(event.data);
-});
-
-pageFlip.on('changeOrientation', () => {
-  updateState(pageFlip.getCurrentPageIndex());
-});
-
-// Initial state
-updateState(0);
+initPageFlip(0);
 
 // Edge controls
 btnPrev.addEventListener('click', safeFlipPrev);
 btnNext.addEventListener('click', safeFlipNext);
-
-// In-page Contents chapter links
-flipbookEl.addEventListener('click', (event) => {
-  const trigger = event.target.closest('[data-flip-to]');
-  if (!trigger) return;
-  event.preventDefault();
-  event.stopPropagation();
-  const target = Number(trigger.dataset.flipTo);
-  if (Number.isFinite(target)) {
-    safeFlipTo(target);
-  }
-});
-
-// Prevent StPageFlip from hijacking clicks on interactive links/buttons
-flipbookEl.addEventListener('pointerdown', (event) => {
-  if (event.target.closest('a, button')) {
-    event.stopPropagation();
-  }
-});
 
 // Bookmark / Contents drawer
 let lastFocusedBeforeDrawer = null;
@@ -271,26 +290,21 @@ document.addEventListener('keydown', (event) => {
   }
 });
 
-// Resize handler to preserve fullscreen book proportions
+// Resize handler: rebuild cleanly on meaningful viewport or breakpoint change
 let resizeTimer = null;
-let lastWidth = initialDims.width;
-let lastHeight = initialDims.height;
 
 window.addEventListener('resize', () => {
   window.clearTimeout(resizeTimer);
   resizeTimer = window.setTimeout(() => {
-    const dims = computeBookDimensions();
-    if (Math.abs(dims.width - lastWidth) < 12 && Math.abs(dims.height - lastHeight) < 12) {
-      return;
-    }
-    lastWidth = dims.width;
-    lastHeight = dims.height;
-    bookPositioner.style.setProperty('--page-w', `${dims.width}px`);
+    const next = computeBookDimensions();
+    const crossedMode = next.isMobile !== lastDims.isMobile;
+    const resizedMeaningfully =
+      Math.abs(next.width - lastDims.width) >= 16 ||
+      Math.abs(next.height - lastDims.height) >= 16;
 
-    const currentSettings = pageFlip.getSettings();
-    currentSettings.width = dims.width;
-    currentSettings.height = dims.height;
-    pageFlip.update();
-    updateState(pageFlip.getCurrentPageIndex());
-  }, 150);
+    if (!crossedMode && !resizedMeaningfully) return;
+
+    const current = pageFlip ? pageFlip.getCurrentPageIndex() : 0;
+    initPageFlip(current);
+  }, 160);
 });

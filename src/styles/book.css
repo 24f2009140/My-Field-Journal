@@ -115,8 +115,8 @@ body {
   will-change: transform;
 }
 
-/* Center closed front/back cover on desktop using exact page width */
-@media (min-width: 901px) {
+/* Center closed front/back cover on desktop/laptop using exact page width */
+@media (min-width: 768px) {
   .book-positioner[data-cover-state='front'] .flipbook {
     transform: translateX(calc(-0.5 * var(--page-w, 0px)));
   }
@@ -371,7 +371,7 @@ body {
 }
 
 /* Mobile */
-@media (max-width: 900px) {
+@media (max-width: 767px) {
   .bookmark-tab {
     right: 16px;
     width: 30px;
